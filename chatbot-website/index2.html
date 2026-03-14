@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Demo Website with AI Chatbot</title>
+
+<style>
+
+body{
+font-family:Arial, sans-serif;
+margin:0;
+background:#f4f4f4;
+}
+
+/* page content */
+
+.container{
+max-width:900px;
+margin:auto;
+padding:60px 20px;
+}
+
+.block{
+background:white;
+padding:30px;
+border-radius:10px;
+margin-bottom:25px;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.block h2{
+margin-top:0;
+}
+
+/* chatbot button */
+
+.chat-toggle{
+position:fixed;
+bottom:25px;
+right:25px;
+width:65px;
+height:65px;
+border-radius:50%;
+background:linear-gradient(135deg,#a100ff,#5b00ff);
+color:white;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:26px;
+cursor:pointer;
+box-shadow:0 0 20px rgba(161,0,255,0.5);
+}
+
+/* chatbot window */
+
+.chat-container{
+position:fixed;
+bottom:100px;
+right:25px;
+width:360px;
+height:520px;
+border-radius:16px;
+background:rgba(20,20,20,0.95);
+color:white;
+display:none;
+flex-direction:column;
+overflow:hidden;
+box-shadow:0 0 30px rgba(120,0,255,0.4);
+}
+
+/* header */
+
+.chat-header{
+padding:14px;
+background:linear-gradient(90deg,#a100ff,#5b00ff);
+font-weight:bold;
+}
+
+/* messages */
+
+.chat-messages{
+flex:1;
+padding:14px;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+/* bubbles */
+
+.user{
+align-self:flex-end;
+background:linear-gradient(135deg,#a100ff,#6a00ff);
+padding:10px 14px;
+border-radius:12px;
+max-width:70%;
+}
+
+.bot{
+align-self:flex-start;
+background:#2a2a2a;
+padding:10px 14px;
+border-radius:12px;
+max-width:70%;
+}
+
+/* input */
+
+.chat-input{
+display:flex;
+border-top:1px solid #333;
+}
+
+.chat-input input{
+flex:1;
+padding:12px;
+border:none;
+background:transparent;
+color:white;
+outline:none;
+}
+
+.chat-input button{
+background:linear-gradient(135deg,#a100ff,#5b00ff);
+border:none;
+padding:12px 18px;
+color:white;
+cursor:pointer;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="block">
+<h2>About Our Company</h2>
+<p>
+This is a simple website example showing how an AI chatbot can be embedded into
+a normal webpage. The chatbot helps visitors by answering questions and guiding
+them through the website.
+</p>
+</div>
+
+<div class="block">
+<h2>Our Products</h2>
+<p>
+We build intelligent automation tools, AI assistants, and modern digital
+solutions that improve customer experience and productivity.
+Try chatting with our AI assistant in the bottom corner!
+</p>
+</div>
+
+</div>
+
+<!-- chatbot -->
+
+<div class="chat-container" id="chat">
+
+<div class="chat-header">
+AI Assistant
+</div>
+
+<div class="chat-messages" id="messages">
+<div class="bot">Hello 👋 How can I help you today?</div>
+</div>
+
+<div class="chat-input">
+<input id="userInput" placeholder="Type a message...">
+<button onclick="sendMessage()">Send</button>
+</div>
+
+</div>
+
+<div class="chat-toggle" onclick="toggleChat()">💬</div>
+
+<script>
+
+const sessionId =
+localStorage.getItem("chatSession") ||
+Math.random().toString(36).substring(2);
+
+localStorage.setItem("chatSession", sessionId);
+
+function toggleChat(){
+let chat=document.getElementById("chat");
+chat.style.display = chat.style.display==="flex" ? "none":"flex";
+}
+
+async function sendMessage(){
+
+let input=document.getElementById("userInput");
+let text=input.value.trim();
+if(!text) return;
+
+let messages=document.getElementById("messages");
+
+let userBubble=document.createElement("div");
+userBubble.className="user";
+userBubble.innerText=text;
+messages.appendChild(userBubble);
+
+input.value="";
+
+let typing=document.createElement("div");
+typing.className="bot";
+typing.innerText="Typing...";
+messages.appendChild(typing);
+
+messages.scrollTop=messages.scrollHeight;
+
+try{
+
+const response=await fetch(
+"https://akshinr.app.n8n.cloud/webhook/01266b1e-99c4-48e0-bf3a-b2f094251ecc/chat",
+{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+sessionId:sessionId,
+chatInput:text
+})
+}
+);
+
+const raw=await response.text();
+
+typing.remove();
+
+let message="";
+
+raw.split("\n").forEach(line=>{
+try{
+let obj=JSON.parse(line);
+if(obj.content){
+message+=obj.content;
+}
+}catch(e){}
+});
+
+let botBubble=document.createElement("div");
+botBubble.className="bot";
+botBubble.innerText=message || "No response";
+
+messages.appendChild(botBubble);
+
+}catch(err){
+
+typing.remove();
+
+let errorBubble=document.createElement("div");
+errorBubble.className="bot";
+errorBubble.innerText="⚠️ Connection error.";
+messages.appendChild(errorBubble);
+
+}
+
+messages.scrollTop=messages.scrollHeight;
+
+}
+
+</script>
+
+</body>
+</html>
+
